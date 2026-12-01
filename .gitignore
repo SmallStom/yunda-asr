@@ -46,7 +46,7 @@ scripts/*
 !scripts/build-images.sh
 !scripts/package-deploy.sh
 
-# 部署交付目录：compose.yml 与 deploy.sh 入库，其余为现场产物
+# 部署交付目录：docker-compose.yaml 与 deploy.sh 入库，其余为现场产物
 deploy/.env
 deploy/data/
 deploy/src/

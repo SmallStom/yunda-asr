@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 离线部署：镜像 tar、.env、compose.yml、data/src、本脚本放在同一级目录，执行 bash deploy.sh 即可。
+# 离线部署：镜像 tar、.env、docker-compose.yaml、data/src、本脚本放在同一级目录，执行 bash deploy.sh 即可。
 # 可选：
 #   bash deploy.sh <镜像包.tar.gz>   指定镜像包（默认自动查找同目录下唯一的 *.tar.gz）
 #   IMAGE_BASE=<镜像名>              覆盖镜像名，默认 railway-asr-correction
@@ -11,16 +11,16 @@ cd "$(dirname "$0")"
 IMAGE_BASE="${IMAGE_BASE:-railway-asr-correction}"
 ARCHIVE="${1:-}"
 
-# 识别 compose 文件（兼容 compose.yml / docker-compose.yml 等默认文件名）
+# 识别 compose 文件（优先 docker-compose.yaml，兼容其他默认文件名）
 COMPOSE_FILE=""
-for f in compose.yml compose.yaml docker-compose.yml docker-compose.yaml; do
+for f in docker-compose.yaml docker-compose.yml compose.yaml compose.yml; do
     if [ -f "${f}" ]; then
         COMPOSE_FILE="${f}"
         break
     fi
 done
 if [ -z "${COMPOSE_FILE}" ]; then
-    echo "错误：当前目录未找到 compose 文件（compose.yml / docker-compose.yml）" >&2
+    echo "错误：当前目录未找到 compose 文件（docker-compose.yaml / docker-compose.yml）" >&2
     exit 1
 fi
 

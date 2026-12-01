@@ -135,9 +135,10 @@ docker-compose up -d --build
 
 ```text
 deploy/
-├── compose.yml        # 离线部署专用 compose（无 build，镜像来自离线包）
-├── deploy.sh          # 一键部署脚本
-├── .env               # 现场配置（不入库）
+├── docker-compose.yaml   # 离线部署专用 compose（无 build，镜像来自离线包）
+├── deploy.sh             # 一键部署脚本
+├── .env                  # 现场配置（不入库）
+├── .env.example          # 配置模板（占位符）
 ├── data/              # 运行时数据（随系统同步，已排除评测集）
 ├── src/prompts/       # 提示词版本（随系统同步）
 └── railway-asr-correction-multiarch.tar.gz   # 镜像包
@@ -176,7 +177,7 @@ bash deploy.sh
 说明：
 
 - 目录内只允许有一个 `*.tar.gz`；若有多个，用 `bash deploy.sh <镜像包>` 显式指定。
-- compose 文件名支持 `compose.yml`、`compose.yaml`、`docker-compose.yml`、`docker-compose.yaml`。
+- compose 文件名支持 `docker-compose.yaml`、`docker-compose.yml`，也兼容 `compose.yml`/`compose.yaml`。
 - `data/` 与 `src/prompts/` 会挂载进容器覆盖镜像内同名目录，必须随目录一起拷贝；修改 `.env` 后重新执行 `bash deploy.sh`。
 
 部署后验证：
