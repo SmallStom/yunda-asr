@@ -28,22 +28,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # 复制依赖配置并安装
 # 打印目标架构便于排查 x86/ARM 构建问题
-# 安装按 extras 逐级降级：audio,dify,denoise -> audio,dify -> dify -> base
-# （个别 extras 在目标架构装不上时服务仍可启动，仅损失降噪等对应能力）
+# 音频能力(audio/dify)必须安装成功；仅降噪(denoise/torch)允许按架构降级，
+# 避免 ARM 上音频能力缺失却仍然“构建成功”的假成功
 COPY pyproject.toml ./
 RUN echo "==> build target: TARGETPLATFORM=${TARGETPLATFORM:-auto(host)} TARGETARCH=${TARGETARCH:-auto(host)} host=$(uname -m)" && \
     pip install --no-cache-dir --upgrade pip --index-url "$PIP_INDEX" && \
-    if pip install --no-cache-dir -e ".[audio,dify,denoise]" --index-url "$PIP_INDEX"; then \
-        echo "==> extras installed: audio,dify,denoise"; \
-    elif pip install --no-cache-dir -e ".[audio,dify]" --index-url "$PIP_INDEX"; then \
-        echo "==> WARNING: denoise(deepfilternet/torch) unavailable on this arch, installed extras: audio,dify"; \
-    elif pip install --no-cache-dir -e ".[dify]" --index-url "$PIP_INDEX"; then \
-        echo "==> WARNING: audio/denoise unavailable on this arch, installed extras: dify"; \
-    elif pip install --no-cache-dir -e "." --index-url "$PIP_INDEX"; then \
-        echo "==> WARNING: only base dependencies installed"; \
-    else \
-        echo "==> ERROR: base dependency install failed" && exit 1; \
-    fi
+    pip install --no-cache-dir -e ".[audio,dify]" --index-url "$PIP_INDEX" && \
+    (pip install --no-cache-dir -e ".[denoise]" --index-url "$PIP_INDEX" \
+        || echo "==> WARNING: denoise(deepfilternet/torch) unavailable on this arch, 降噪能力缺失")
 
 # 运行阶段
 FROM python:3.12-slim-bookworm
@@ -72,7 +64,6 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 COPY src ./src
 COPY scripts/start_api.py ./scripts/start_api.py
 COPY data ./data
-COPY pyproject.toml ./
 
 # 暴露端口
 EXPOSE 8000

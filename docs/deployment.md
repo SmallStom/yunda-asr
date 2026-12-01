@@ -90,7 +90,7 @@ docker-compose down
 - 基础镜像 `python:3.12-slim-bookworm` 为官方多架构镜像，amd64 / arm64 均可直接拉取。
 - 核心依赖（fastapi、httpx、rapidfuzz、pandas、numpy、librosa 等）在 PyPI 均提供 aarch64 预编译 wheel，ARM 服务器可直接安装，无需编译环境。
 - 降噪依赖 torch：自 2.3 起 PyPI 官方提供 linux/aarch64 预编译 wheel（`pyproject.toml` 已约束 `torch>=2.3`），ARM 上直接安装。
-- 兜底机制：Dockerfile 安装依赖时按 `audio,dify,denoise -> audio,dify -> dify -> base` 逐级降级，并在构建日志中输出 WARNING。某个 extras 安装失败不影响服务启动，仅损失对应能力（如深度降噪）。
+- 降级策略：`audio`/`dify` 安装失败会直接中断构建（避免音频能力缺失却显示“构建成功”）；仅 `denoise`（deepfilternet/torch）在目标架构不可用时降级，构建日志输出 WARNING，服务仍可启动，仅损失降噪能力。
 - 32 位 ARM（armv7）不在 torch 官方支持范围内，构建时会自动降级为基础依赖。
 
 ### 4.2 查看服务器架构
