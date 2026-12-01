@@ -40,11 +40,17 @@ tests/
 conftest.py
 data/asr_testset/
 
-# 脚本目录（仅保留 API 启动脚本与部署脚本）
+# 脚本目录（仅保留 API 启动脚本与构建/打包脚本）
 scripts/*
 !scripts/start_api.py
 !scripts/build-images.sh
-!scripts/deploy.sh
+!scripts/package-deploy.sh
+
+# 部署交付目录：compose.yml 与 deploy.sh 入库，其余为现场产物
+deploy/.env
+deploy/data/
+deploy/src/
+deploy/*.tar.gz
 
 # 语料原始文件（运行时使用 ngram_model.json，无需原始语料）
 data/corpus/railway_corpus.txt

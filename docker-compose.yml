@@ -16,9 +16,7 @@ services:
     env_file:
       - .env
     volumes:
-      # 数据与提示词挂载，便于运行时更新而无需重建镜像
-      # 注意：不要单独挂载 .env 文件——env_file 已在启动时注入变量，
-      # 单文件挂载在编辑（原子保存/替换 inode）后会读到旧内容，反而覆盖新配置
+      # 数据与提示词挂载，便于运行时更新而无需重建镜像（交付包需一并带上这两个目录）
       - ./data:/app/data
       - ./src/prompts:/app/src/prompts
     environment:

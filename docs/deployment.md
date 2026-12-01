@@ -83,19 +83,23 @@ docker-compose down
 
 ### 3.4 修改 .env 后如何生效
 
-`env_file` 只在容器创建时注入环境变量，`docker compose restart` 不会重新读取 `.env`；`docker compose up -d` 在没有配置变更时也不会重建已有容器。因此修改 `.env` 后必须强制重建：
+`env_file` 只在容器创建时注入环境变量，`docker compose restart` 不会重新读取 `.env`。修改后执行 `docker compose up -d`，Compose 检测到服务配置变化会自动重建容器：
 
 ```bash
-docker compose up -d --force-recreate
-# 或重跑离线部署脚本（内部已带 --force-recreate）
-bash scripts/deploy.sh
+docker compose up -d
+# 或者直接重跑部署脚本
+bash deploy/deploy.sh
 ```
 
-验证配置是否生效：
+排查配置未生效：
 
 ```bash
-curl -s http://localhost:${HOST_PORT:-8000}/api/v1/config
+docker compose config | grep LLM_BASE_URL      # 确认 compose 解析到的值
+docker exec railway-asr-correction printenv | grep LLM_BASE_URL   # 确认容器进程实际拿到的值
+curl -s http://localhost:${HOST_PORT:-8000}/api/v1/config          # 确认服务生效的配置
 ```
+
+若 `docker compose config` 的值不对，说明当前目录的 `.env` 不是你在改的那个文件；若容器内值不对但 config 正确，说明容器没有重建（检查 `up` 输出中的 Recreate 字样及容器名/端口冲突）。
 
 ## 4. 多架构部署（x86_64 / ARM64）
 
@@ -125,36 +129,62 @@ uname -m
 docker-compose up -d --build
 ```
 
-### 4.4 构建双架构离线镜像包（离线交付推荐）
+### 4.4 生成交付目录 deploy/ 与离线镜像包
 
-`docker save` 无法携带多架构 manifest，因此离线包内同时存放 `amd64` 与 `arm64` 两个标签，由部署脚本按宿主架构选择。
+仓库里的 `deploy/` 就是最终交付目录：
+
+```text
+deploy/
+├── compose.yml        # 离线部署专用 compose（无 build，镜像来自离线包）
+├── deploy.sh          # 一键部署脚本
+├── .env               # 现场配置（不入库）
+├── data/              # 运行时数据（随系统同步，已排除评测集）
+├── src/prompts/       # 提示词版本（随系统同步）
+└── railway-asr-correction-multiarch.tar.gz   # 镜像包
+```
+
+修改了代码、热词或提示词后，先同步内容（`.env` 已存在则保留）：
+
+```bash
+bash scripts/package-deploy.sh
+```
+
+再构建双架构镜像包，产物直接写入 `deploy/`：
 
 ```bash
 # 一次性准备 QEMU 模拟器（跨架构构建必需，已安装可跳过；国内可给镜像加加速前缀）
 docker run --privileged --rm tonistiigi/binfmt --install arm64
 
-# 构建双架构并导出单个离线包
 bash scripts/build-images.sh
-# 产物：railway-asr-correction-multiarch.tar.gz（含 :amd64 与 :arm64 两个标签）
+# 可覆盖：IMAGE_BASE=xxx OUTPUT=xxx.tar.gz bash scripts/build-images.sh
 ```
 
-可通过环境变量覆盖镜像名与产物名：`IMAGE_BASE=xxx OUTPUT=xxx.tar.gz bash scripts/build-images.sh`。
+之后重建镜像时，只替换 `deploy/` 里的 tar 包即可，其余文件不动。
 
-### 4.5 目标服务器离线部署（按宿主架构自动选择）
+`docker save` 无法携带多架构 manifest，因此离线包内同时存放 `amd64` 与 `arm64` 两个标签，由部署脚本按宿主架构选择。
 
-将离线包、`docker-compose.yml`、`.env` 与 `scripts/deploy.sh` 拷贝到目标服务器（同目录），然后执行：
+### 4.5 目标服务器离线部署
+
+把整个 `deploy/` 目录拷贝到服务器，进入该目录执行：
 
 ```bash
-bash scripts/deploy.sh railway-asr-correction-multiarch.tar.gz
+bash deploy.sh
 ```
 
-脚本流程：`docker load` 导入离线包 → `uname -m` 判定 `amd64/arm64` → 打 `:latest` 标签 → 导出 `IMAGE_NAME` 覆盖 compose 默认值 → `docker compose up -d`。
+脚本流程：自动查找同目录唯一的 `*.tar.gz` → `docker load` 导入 → `uname -m` 判定 `amd64/arm64` → 打 `:latest` 标签 → 导出 `IMAGE_NAME` 覆盖 compose 默认值 → `docker compose up -d`。
+
+说明：
+
+- 目录内只允许有一个 `*.tar.gz`；若有多个，用 `bash deploy.sh <镜像包>` 显式指定。
+- compose 文件名支持 `compose.yml`、`compose.yaml`、`docker-compose.yml`、`docker-compose.yaml`。
+- `data/` 与 `src/prompts/` 会挂载进容器覆盖镜像内同名目录，必须随目录一起拷贝；修改 `.env` 后重新执行 `bash deploy.sh`。
 
 部署后验证：
 
 ```bash
 docker image inspect railway-asr-correction:latest --format '{{.Architecture}}'
 docker compose ps
+curl -s http://localhost:${HOST_PORT:-8000}/api/v1/config
 ```
 
 ### 4.6 私有镜像仓库方式（联网环境推荐）

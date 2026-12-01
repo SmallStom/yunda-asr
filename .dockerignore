@@ -35,6 +35,7 @@ data/asr_testset
 tools
 docs
 requirements.txt
+deploy
 
 # 文档与部署脚本（脚本留在宿主机运行）
 *.md
