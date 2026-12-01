@@ -114,7 +114,7 @@ async def push_hotwords_to_asr(_=Depends(verify_api_key)) -> dict:
     manager = get_hotword_manager()
     payload = manager.to_asr_format()
     # TODO: 调用上游 ASR 热词接口
-    logger.info("prepared hotwords for ASR push", extra={"count": len(payload["hotwords"])})
+    logger.info("已准备推送热词", extra={"count": len(payload["hotwords"])})
     return {"status": "prepared", "count": len(payload["hotwords"]), "payload": payload}
 
 

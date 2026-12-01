@@ -30,7 +30,8 @@ audio = [
 ]
 denoise = [
     "deepfilternet>=0.5",
-    "torch>=2.0",
+    # torch>=2.3 起 PyPI 官方提供 linux/aarch64 预编译 wheel，保证 ARM 服务器无需源码编译
+    "torch>=2.3",
 ]
 audio-gpu = [
     "noisereduce>=3.0",
@@ -40,7 +41,7 @@ audio-gpu = [
     "deepfilternet>=0.5",
 ]
 gpu = [
-    "torch>=2.0",
+    "torch>=2.3",
     "transformers>=4.40",
     "datasets>=2.18",
     "accelerate>=0.28",

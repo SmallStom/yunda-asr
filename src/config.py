@@ -28,7 +28,12 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, alias="API_PORT")
     api_workers: int = Field(default=1, alias="API_WORKERS")
     api_key: Optional[str] = Field(default=None, alias="API_KEY")
+    # ASR 分段策略
+    asr_segment_threshold_s: float = Field(default=60.0, alias="ASR_SEGMENT_THRESHOLD_S")
+    asr_max_seg_s: float = Field(default=120.0, alias="ASR_MAX_SEG_S")
+    asr_segment_concurrency: int = Field(default=4, alias="ASR_SEGMENT_CONCURRENCY")
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+    log_format: str = Field(default="text", alias="LOG_FORMAT")  # text: 人类可读；json: 机器采集
     request_timeout: float = Field(default=30.0, alias="REQUEST_TIMEOUT")
 
     # LLM 配置

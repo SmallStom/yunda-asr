@@ -1,0 +1,43 @@
+# 构建上下文裁剪：镜像运行时只需要 src/、scripts/start_api.py、data/ 与 pyproject.toml
+# 未列出的内容一律不进入构建上下文与镜像，避免 .venv、数据集、缓存污染镜像
+
+# Git 与 IDE
+.git
+.gitignore
+.dockerignore
+.trae
+.vscode
+.idea
+
+# Python 缓存与本地虚拟环境
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+
+# 本地配置（容器通过 compose 挂载宿主 .env）
+.env
+.env.example
+
+# 本地运行产物与数据（不参与镜像）
+.gradio
+.screenshots
+dataset
+outputs
+reports
+tests
+conftest.py
+data/asr_testset
+
+# 仅开发/评测使用
+tools
+docs
+requirements.txt
+
+# 文档与部署脚本（脚本留在宿主机运行）
+*.md
+*.sh
+*.log
+*.tar.gz

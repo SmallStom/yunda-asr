@@ -1,11 +1,14 @@
-version: "3.8"
-
 services:
   asr-correction:
     build:
       context: .
       dockerfile: Dockerfile
-    image: railway-asr-correction:0.1.0
+    # 默认自动匹配宿主机架构构建/拉取，x86_64(amd64) 与 arm64 均支持，无需配置。
+    # 离线镜像包部署时由 scripts/deploy.sh 注入 IMAGE_NAME（已按宿主架构打好标签），
+    # 应急场景（如在 ARM 机器上强制运行 x86 镜像，QEMU 模拟、性能较差）可取消注释指定：
+    # platform: linux/amd64
+    # platform: linux/arm64
+    image: ${IMAGE_NAME:-railway-asr-correction:latest}
     container_name: railway-asr-correction
     restart: unless-stopped
     ports:

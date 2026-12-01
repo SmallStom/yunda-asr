@@ -30,9 +30,10 @@ class LLMClient:
         timeout: Optional[float] = None,
     ):
         settings = get_settings()
-        self.base_url = base_url or os.getenv("LLM_BASE_URL", self.DEFAULT_BASE_URL)
-        self.api_key = api_key or os.getenv("LLM_API_KEY", "dummy-key-for-local")
-        self.model = model or os.getenv("LLM_MODEL", self.DEFAULT_MODEL)
+        # 未显式传入时，优先读取环境变量，其次读取 .env（pydantic Settings），最后才用硬编码默认值
+        self.base_url = base_url or os.getenv("LLM_BASE_URL") or settings.llm_base_url
+        self.api_key = api_key or os.getenv("LLM_API_KEY") or settings.llm_api_key
+        self.model = model or os.getenv("LLM_MODEL") or settings.llm_model
         self.timeout = timeout or settings.llm_timeout or self.DEFAULT_TIMEOUT
         self.max_concurrency = settings.llm_max_concurrency
         self._sync_client = None

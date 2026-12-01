@@ -100,6 +100,7 @@ class RAGRefiner:
         original_text: str,
         layer3_text: str,
         changes_history: List[dict],
+        extra_hotwords: Optional[List[str]] = None,
     ) -> SemanticRefineResult:
         """执行RAG增强纠错.
 
@@ -107,6 +108,7 @@ class RAGRefiner:
             original_text: ASR原始输出文本
             layer3_text: 前置纠错（Layer 3）的输出文本
             changes_history: 已确认的修改历史
+            extra_hotwords: 本次请求临时生效的热词
 
         Returns:
             SemanticRefineResult: 纠错结果
@@ -115,11 +117,11 @@ class RAGRefiner:
         knowledge = self.retriever.retrieve(layer3_text)
 
         # 1.5 预检索：拼音相似术语工具查询
-        tool_hints = self._precompute_tool_hints(layer3_text)
+        tool_hints = self._precompute_tool_hints(layer3_text, extra_hotwords)
 
         # 2. 构造RAG增强Prompt
         user_prompt = self._build_rag_prompt(
-            original_text, layer3_text, changes_history, knowledge, tool_hints
+            original_text, layer3_text, changes_history, knowledge, tool_hints, extra_hotwords
         )
 
         # 3. 调用LLM纠错
@@ -168,6 +170,7 @@ class RAGRefiner:
         changes_history: List[dict],
         knowledge: List[dict],
         tool_hints: str = "",
+        extra_hotwords: Optional[List[str]] = None,
     ) -> str:
         """构造RAG增强用户Prompt.
 
@@ -177,6 +180,7 @@ class RAGRefiner:
             changes_history: 修改历史
             knowledge: 检索到的领域知识列表
             tool_hints: 术语工具预检索结果
+            extra_hotwords: 本次请求临时生效的热词
 
         Returns:
             完整的用户Prompt字符串
@@ -188,6 +192,16 @@ class RAGRefiner:
             knowledge_section = f"【领域知识参考】（根据当前文本动态检索）\n{knowledge_lines}\n\n"
         else:
             knowledge_section = ""
+
+        # 构建热词参考部分
+        if extra_hotwords:
+            hotword_section = (
+                "【本次热词】（以下术语为本次任务重点，优先采用其标准写法）\n"
+                + "、".join(extra_hotwords)
+                + "\n\n"
+            )
+        else:
+            hotword_section = ""
 
         # 构建术语工具hint部分
         if tool_hints:
@@ -205,7 +219,7 @@ class RAGRefiner:
         else:
             changes_section = ""
 
-        prompt = f"""{knowledge_section}{tool_section}【ASR原始输出】
+        prompt = f"""{knowledge_section}{tool_section}{hotword_section}【ASR原始输出】
 {original_text}
 
 【前置纠错结果】
@@ -214,7 +228,7 @@ class RAGRefiner:
 {changes_section}请参考以上领域知识和术语工具查询结果，修正ASR识别错误。只输出修正后的文本。"""
         return prompt
 
-    def _precompute_tool_hints(self, text: str) -> str:
+    def _precompute_tool_hints(self, text: str, extra_hotwords: Optional[List[str]] = None) -> str:
         """预计算术语工具查询结果：对文本中的可疑词自动查询拼音相似术语."""
         import jieba
         words = jieba.lcut(text)
@@ -226,7 +240,7 @@ class RAGRefiner:
             if word.isdigit() or word in ("，", "。", "、", "的", "了", "是", "在", "和"):
                 continue
 
-            results = self.term_tool.lookup(word)
+            results = self.term_tool.lookup(word, extra_hotwords)
             good_results = [
                 r for r in results
                 if r["similarity"] >= 0.6 and r["term"] != word

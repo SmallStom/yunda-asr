@@ -52,12 +52,12 @@ class HotwordManager:
         """将版本文件复制为当前活跃文件."""
         src = self._versioned_path(version)
         if not src.exists():
-            logger.warning(f"hotwords version file not found: {src}")
+            logger.warning(f"热词版本文件不存在：{src}")
             return False
         self.hotwords_path.write_text(
             src.read_text(encoding="utf-8"), encoding="utf-8"
         )
-        logger.info(f"activated hotwords version '{version}' from {src}")
+        logger.info(f"已启用热词版本「{version}」：{src}")
         return True
 
     def list_versions(self) -> List[Dict]:
@@ -87,9 +87,9 @@ class HotwordManager:
                         data = []
                     items = self._migrate_legacy_format(data)
                     self._items = {item.id: item for item in items}
-                    logger.info(f"switched to hotwords version '{version}', {len(self._items)} words loaded")
+                    logger.info(f"已切换热词版本「{version}」，加载 {len(self._items)} 个热词")
                 except Exception as e:
-                    logger.error(f"failed to reload after version switch: {e}")
+                    logger.error(f"切换版本后重新加载失败：{e}")
         # 触发 pipeline 热重载（刷新 TermTool 拼音索引）
         if ok:
             try:
@@ -107,7 +107,7 @@ class HotwordManager:
             json.dumps(data, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
-        logger.info(f"saved hotwords as version '{version}' -> {target}")
+        logger.info(f"热词已保存为版本「{version}」：{target}")
         return target
 
     def _ensure_file(self) -> None:
@@ -147,7 +147,7 @@ class HotwordManager:
             try:
                 data = json.loads(self.hotwords_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as e:
-                logger.error(f"failed to parse hotwords file: {e}")
+                logger.error(f"解析热词文件失败：{e}")
                 data = []
 
             if not isinstance(data, list):
@@ -155,14 +155,14 @@ class HotwordManager:
 
             items = self._migrate_legacy_format(data)
             self._items = {item.id: item for item in items}
-            logger.info(f"loaded {len(self._items)} hotwords from {self.hotwords_path}")
+            logger.info(f"已从 {self.hotwords_path} 加载 {len(self._items)} 个热词")
 
     def _load_items_from_file(self, path: Path) -> Dict[str, HotwordItem]:
         """从指定文件加载热词条目（不修改 self._items）."""
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except Exception as e:
-            logger.warning(f"failed to load {path}: {e}")
+            logger.warning(f"加载失败 {path}：{e}")
             return {}
         if not isinstance(data, list):
             return {}

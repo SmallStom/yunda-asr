@@ -168,7 +168,7 @@ class DifyClient:
                         pass
                 words.append({"word": line, "category": category, "enabled": True})
 
-        logger.info(f"fetched {len(words)} hotwords from Dify dataset {dataset_id} (version={version})")
+        logger.info(f"已从 Dify 数据集 {dataset_id} 获取 {len(words)} 个热词（版本={version}）")
         return words
 
     def fetch_prompts(self, dataset_id: str, version: Optional[str] = None) -> List[Dict]:
@@ -202,7 +202,7 @@ class DifyClient:
             content = self.get_document_content(dataset_id, doc_id)
             prompts.append({"version": prompt_version, "role": role, "content": content})
 
-        logger.info(f"fetched {len(prompts)} prompt files from Dify dataset {dataset_id} (version={version})")
+        logger.info(f"已从 Dify 数据集 {dataset_id} 获取 {len(prompts)} 个提示词文件（版本={version}）")
         return prompts
 
     def fetch_aliases(self, dataset_id: str, version: Optional[str] = None) -> Dict[str, str]:
@@ -241,7 +241,7 @@ class DifyClient:
                     if isinstance(data, dict):
                         aliases.update(data)
                 except Exception:
-                    logger.warning(f"failed to parse aliases JSON from {doc_name}")
+                    logger.warning(f"解析 {doc_name} 的别名 JSON 失败")
                 continue
 
             for line in content.splitlines():
@@ -259,7 +259,7 @@ class DifyClient:
                 if alias and canonical:
                     aliases[alias] = canonical
 
-        logger.info(f"fetched {len(aliases)} aliases from Dify dataset {dataset_id} (version={version})")
+        logger.info(f"已从 Dify 数据集 {dataset_id} 获取 {len(aliases)} 个别名（版本={version}）")
         return aliases
 
     def fetch_knowledge(self, dataset_id: str) -> List[Dict]:
@@ -276,7 +276,7 @@ class DifyClient:
             content = self.get_document_content(dataset_id, doc_id)
             results.append({"name": doc_name, "content": content})
 
-        logger.info(f"fetched {len(results)} knowledge documents from Dify dataset {dataset_id}")
+        logger.info(f"已从 Dify 数据集 {dataset_id} 获取 {len(results)} 个知识文档")
         return results
 
     def close(self) -> None:
@@ -285,5 +285,5 @@ class DifyClient:
             try:
                 self._client.close()
             except Exception as e:
-                logger.warning(f"failed to close Dify client: {e}")
+                logger.warning(f"关闭 Dify 客户端失败：{e}")
             self._client = None

@@ -46,14 +46,14 @@ class PromptManager:
         try:
             return json.loads(self.registry_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
-            logger.error(f"failed to parse prompt registry: {e}")
+            logger.error(f"解析提示词注册表失败：{e}")
             return {"versions": {}, "default": "v1", "evaluations": {}}
 
     def reload(self) -> None:
         """重载 Prompt 注册表."""
         with self._lock:
             self._registry = self._load_registry()
-            logger.info(f"loaded prompt registry with versions: {list(self._registry.get('versions', {}).keys())}")
+            logger.info(f"已加载提示词版本：{list(self._registry.get('versions', {}).keys())}")
 
     def _save_registry(self) -> None:
         """保存 registry.json."""
@@ -110,7 +110,7 @@ class PromptManager:
                 return False
             self._registry["default"] = version
             self._save_registry()
-            logger.info(f"set default prompt version to {version}")
+            logger.info(f"已切换默认提示词版本：{version}")
             return True
 
     def create_version(
@@ -140,7 +140,7 @@ class PromptManager:
                 "created_at": created_at,
             }
             self._save_registry()
-            logger.info(f"created prompt version {version}")
+            logger.info(f"已创建提示词版本：{version}")
             return True
 
     def update_version(self, version: str, system: Optional[str] = None, user_template: Optional[str] = None, description: Optional[str] = None) -> bool:
@@ -159,7 +159,7 @@ class PromptManager:
                 versions[version]["description"] = description
 
             self._save_registry()
-            logger.info(f"updated prompt version {version}")
+            logger.info(f"已更新提示词版本：{version}")
             return True
 
     def reload_from_dify(self, prompts: List[Dict]) -> List[str]:
@@ -194,7 +194,7 @@ class PromptManager:
                 updated.append(str(file_path))
 
             self._save_registry()
-            logger.info(f"reloaded {len(updated)} prompt files from Dify")
+            logger.info(f"已从 Dify 重新加载 {len(updated)} 个提示词文件")
             return updated
 
 

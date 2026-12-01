@@ -56,7 +56,7 @@ async def sync_hotwords_from_dify(
     except DifyClientError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        logger.exception("failed to sync hotwords from Dify")
+        logger.exception("从 Dify 同步热词失败")
         raise HTTPException(status_code=500, detail=f"sync failed: {e}")
     finally:
         client.close()
@@ -90,7 +90,7 @@ async def sync_prompts_from_dify(
     except DifyClientError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        logger.exception("failed to sync prompts from Dify")
+        logger.exception("从 Dify 同步提示词失败")
         raise HTTPException(status_code=500, detail=f"sync failed: {e}")
     finally:
         client.close()
@@ -132,7 +132,7 @@ async def sync_aliases_from_dify(
     except DifyClientError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        logger.exception("failed to sync aliases from Dify")
+        logger.exception("从 Dify 同步别名失败")
         raise HTTPException(status_code=500, detail=f"sync failed: {e}")
     finally:
         client.close()

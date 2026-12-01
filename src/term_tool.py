@@ -69,6 +69,11 @@ class TermTool:
                 py = self._get_pinyin(hw)
                 self.pinyin_to_terms.setdefault(py, []).append(hw)
 
+        # 按音节数分桶：查询时只与该字数相同的索引比较，避免全量计算拼音相似度
+        self.pinyin_by_len: Dict[int, List[tuple]] = {}
+        for py, terms in self.pinyin_to_terms.items():
+            self.pinyin_by_len.setdefault(len(py.split()), []).append((py, terms))
+
     def reload(self) -> None:
         """重新构建拼音索引（别名/热词变更后调用）."""
         self._build_pinyin_index()
@@ -108,8 +113,12 @@ class TermTool:
             prev = curr
         return prev[-1]
 
-    def lookup(self, query: str) -> List[dict]:
+    def lookup(self, query: str, extra_terms: Optional[List[str]] = None) -> List[dict]:
         """查询与query拼音相似的铁路术语.
+
+        Args:
+            query: 查询词
+            extra_terms: 本次请求临时生效的热词（不写入全局索引）
 
         Returns:
             相似术语列表，每项 {"term": "总人解", "pinyin": "zong ren jie", "similarity": 0.8}
@@ -122,16 +131,27 @@ class TermTool:
             for term in self.pinyin_to_terms[query_py]:
                 results.append({"term": term, "pinyin": query_py, "similarity": 1.0})
 
-        # 模糊匹配：计算与所有索引中拼音的相似度
+        # 模糊匹配：只比较音节数相同的索引项
         seen = {r["term"] for r in results}
         fuzzy_results = []
-        for py, terms in self.pinyin_to_terms.items():
+        query_syllables = len(query_py.split())
+        for py, terms in self.pinyin_by_len.get(query_syllables, []):
             sim = self._pinyin_similarity(query_py, py)
-            # 保留字数相同且相似度>=0.6的结果
-            if sim >= 0.6 and len(py.split()) == len(query_py.split()):
+            if sim >= 0.6:
                 for term in terms:
                     if term not in seen and term != query:
                         fuzzy_results.append({"term": term, "pinyin": py, "similarity": round(sim, 2)})
+
+        # 追加本次请求的临时热词（不写入全局索引，仅参与本次查询）
+        seen_fuzzy = {r["term"] for r in fuzzy_results}
+        for term in extra_terms or []:
+            if not term or term == query or term in seen or term in seen_fuzzy:
+                continue
+            py = self._get_pinyin(term)
+            sim = self._pinyin_similarity(query_py, py)
+            if sim >= 0.6 and len(py.split()) == len(query_py.split()):
+                fuzzy_results.append({"term": term, "pinyin": py, "similarity": round(sim, 2)})
+                seen_fuzzy.add(term)
 
         # 按相似度排序，取Top3
         fuzzy_results.sort(key=lambda x: x["similarity"], reverse=True)

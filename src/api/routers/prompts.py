@@ -74,7 +74,7 @@ async def set_default_prompt(
     # 注意：这里仅更新当前进程内存中的值；下次启动会读取 .env
     settings.llm_prompt_version = version
 
-    logger.info(f"default prompt version switched to {version}")
+    logger.info(f"默认提示词版本已切换为 {version}")
     return {"status": "ok", "default_version": version}
 
 

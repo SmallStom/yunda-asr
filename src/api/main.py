@@ -24,12 +24,12 @@ async def lifespan(app: FastAPI):
     # 启动时预热
     try:
         warmup_pipeline()
-        logger.info("pipeline warmed up")
+        logger.info("纠错流水线预热完成")
     except Exception as e:
-        logger.warning(f"pipeline warmup failed: {e}")
+        logger.warning(f"纠错流水线预热失败：{e}")
     yield
     # 关闭时清理
-    logger.info("shutting down")
+    logger.info("服务关闭")
 
 
 app = FastAPI(

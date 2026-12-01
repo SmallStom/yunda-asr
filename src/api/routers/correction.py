@@ -42,21 +42,17 @@ async def correct(
     """单条文本纠错."""
     start = time.perf_counter()
 
-    # 临时热词注入（如果实现）
-    if req.hotwords_override:
-        # TODO: 实现请求级热词覆盖
-        logger.info("hotwords_override provided but not yet implemented", extra={"request_id": getattr(request.state, "request_id", None)})
-
     result = pipeline.run(
         req.text,
         layers=req.layers,
         enable_semantic=req.enable_semantic,
         semantic_mode=req.semantic_mode,
+        extra_hotwords=req.hotwords_override or None,
     )
     latency_ms = (time.perf_counter() - start) * 1000
 
     logger.info(
-        "corrected text",
+        "文本纠错完成",
         extra={
             "request_id": getattr(request.state, "request_id", None),
             "latency_ms": latency_ms,
@@ -85,13 +81,14 @@ async def correct_batch(
             layers=item.layers,
             enable_semantic=item.enable_semantic,
             semantic_mode=item.semantic_mode,
+            extra_hotwords=item.hotwords_override or None,
         )
         item_latency = (time.perf_counter() - item_start) * 1000
         results.append(_pipeline_result_to_response(result, item_latency))
 
     total_latency_ms = (time.perf_counter() - start) * 1000
     logger.info(
-        "batch corrected",
+        "批量纠错完成",
         extra={
             "request_id": getattr(request.state, "request_id", None),
             "count": len(req.items),

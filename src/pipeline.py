@@ -93,6 +93,7 @@ class PostCorrectionPipeline:
         enable_semantic: bool = False,
         semantic_mode: str = "baseline",
         nbest_candidates: Optional[List[dict]] = None,
+        extra_hotwords: Optional[List[str]] = None,
     ) -> PipelineResult:
         """
         执行纠错流水线.
@@ -108,6 +109,7 @@ class PostCorrectionPipeline:
                 "fusion" - 融合模式：RAG知识增强 + N-best约束解码
             nbest_candidates: N-best候选列表（仅semantic_mode="nbest"时使用），
                 每项格式 {"text": "...", "score": 0.85}
+            extra_hotwords: 本次请求临时生效的热词（仅作用于 RAG 精修，不写入全局热词文件）
 
         Returns:
             PipelineResult: 包含纠错结果和修改详情
@@ -116,7 +118,7 @@ class PostCorrectionPipeline:
             layers = [1, 2, 3]
 
         # 缓存查找
-        cache_key = (text, tuple(layers), enable_semantic, semantic_mode)
+        cache_key = (text, tuple(layers), enable_semantic, semantic_mode, tuple(extra_hotwords or ()))
         if cache_key in self._cache:
             return self._cache[cache_key]
 
@@ -175,7 +177,7 @@ class PostCorrectionPipeline:
                 layer_outputs["layer4"] = current
             else:
                 result = self._run_semantic_layer(
-                    text, current, changes_history, semantic_mode, nbest_candidates
+                    text, current, changes_history, semantic_mode, nbest_candidates, extra_hotwords
                 )
                 if result and result.changes:
                     applied_layers.append("semantic")
@@ -214,6 +216,7 @@ class PostCorrectionPipeline:
         changes_history: List[dict],
         semantic_mode: str,
         nbest_candidates: Optional[List[dict]] = None,
+        extra_hotwords: Optional[List[str]] = None,
     ):
         """根据模式选择不同的语义精修器执行Layer 4.
 
@@ -253,6 +256,7 @@ class PostCorrectionPipeline:
                 original_text=original_text,
                 layer3_text=layer3_text,
                 changes_history=changes_history,
+                extra_hotwords=extra_hotwords,
             )
 
         # rag 也不可用，最后兜底 baseline

@@ -34,10 +34,10 @@ class AliasManager:
     def _activate_version(self, version: str) -> bool:
         src = self._versioned_path(version)
         if not src.exists():
-            logger.warning(f"aliases version file not found: {src}")
+            logger.warning(f"别名版本文件不存在：{src}")
             return False
         shutil.copy2(src, self.alias_path)
-        logger.info(f"activated aliases version '{version}' from {src}")
+        logger.info(f"已启用别名版本「{version}」：{src}")
         return True
 
     def list_versions(self) -> List[Dict]:
@@ -69,7 +69,7 @@ class AliasManager:
             get_pipeline().reload_aliases()
         except Exception:
             pass
-        logger.info(f"switched to aliases version '{version}'")
+        logger.info(f"已切换别名版本「{version}」")
         return True
 
     def save_as_version(self, version: str, aliases: Dict[str, str]) -> tuple:
@@ -87,7 +87,7 @@ class AliasManager:
             encoding="utf-8",
         )
         self._last_sync_count = len(aliases)
-        logger.info(f"saved aliases as version '{version}' -> {target} (deleted {deleted})")
+        logger.info(f"别名已保存为版本「{version}」：{target}（删除 {deleted} 条）")
         return target, deleted
 
     def save_as_active(self, aliases: Dict[str, str]) -> tuple:
