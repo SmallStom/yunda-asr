@@ -81,6 +81,22 @@ docker-compose logs -f asr-correction
 docker-compose down
 ```
 
+### 3.4 修改 .env 后如何生效
+
+`env_file` 只在容器创建时注入环境变量，`docker compose restart` 不会重新读取 `.env`；`docker compose up -d` 在没有配置变更时也不会重建已有容器。因此修改 `.env` 后必须强制重建：
+
+```bash
+docker compose up -d --force-recreate
+# 或重跑离线部署脚本（内部已带 --force-recreate）
+bash scripts/deploy.sh
+```
+
+验证配置是否生效：
+
+```bash
+curl -s http://localhost:${HOST_PORT:-8000}/api/v1/config
+```
+
 ## 4. 多架构部署（x86_64 / ARM64）
 
 本服务同时支持 x86_64（amd64）与 ARM64（arm64）服务器，代码与 Dockerfile 无需按架构区分。

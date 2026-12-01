@@ -42,5 +42,7 @@ fi
 COMPOSE="docker compose"
 docker compose version >/dev/null 2>&1 || COMPOSE="docker-compose"
 
-$COMPOSE up -d
+# 必须强制重建：compose 只按镜像名判断是否需重建，
+# 重新 tag :latest 或仅修改 .env 都不会触发容器重建，会导致新配置/新镜像不生效
+$COMPOSE up -d --force-recreate --remove-orphans
 $COMPOSE ps
